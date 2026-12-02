@@ -53,7 +53,7 @@ CDK 스택과 동등한 AWS 인프라를 프로그래밍 방식으로 배포합�
 project_name = "langgraph-runtime"   # 프로젝트 이름 (최소 3자)
 region = "us-west-2"                 # AWS 리전 (ECS·VPC·KB 등)
 AGENTCORE_GATEWAY_REGION = "us-west-2"  # AgentCore Web Search Gateway 전용 리전
-AGENTCORE_WEBSEARCH_GATEWAY_NAME = "gateway-websearch"
+AGENTCORE_WEBSEARCH_GATEWAY_NAME = "managed-agent"
 AGENTCORE_WEBSEARCH_TARGET_NAME = "websearch"
 git_name = "langgraph-runtime"       # Git 저장소 이름 (레거시 EC2 SSM 배포용)
 
@@ -110,7 +110,7 @@ ALB_ORIGIN_HEADER_SECRET_NAME = f"{project_name}/cloudfront-alb-origin-header"
 | `role-agent-for-{project_name}-{region}` | Bedrock Agent용 역할 |
 | `role-ecs-task-for-{project_name}-{region}` | ECS 태스크용 역할 (Bedrock, S3, AgentCore invoke, Secrets Manager, S3 Files mount 등) |
 | `role-ecs-execution-for-{project_name}-{region}` | ECS 태스크 실행 역할 (ECR pull, CloudWatch Logs) |
-| `role-agentcore-gateway-websearch-for-{project_name}` | AgentCore Web Search gateway용 역할 (`us-west-2`) |
+| `role-agentcore-managed-agent-for-{project_name}` | AgentCore Web Search gateway용 역할 (`us-west-2`) |
 | `role-s3files-sync-for-{project_name}` | S3 Files ↔ S3 bucket 동기화 역할 (`elasticfilesystem.amazonaws.com` trust) |
 
 > `create_lambda_role()`, `create_agentcore_memory_role()` 함수는 코드에 남아 있으나, 현재 `main()` 배포 흐름에서는 호출되지 않습니다.
@@ -222,7 +222,7 @@ Runtime은 session access point ARN이 있으면 **`s3FilesAccessPoint` + VPC �
 ### 10. AgentCore 리소스
 
 #### AgentCore Web Search Gateway
-- **이름**: `gateway-websearch`
+- **이름**: `managed-agent`
 - **타겟 이름**: `websearch`
 - **리전**: `us-west-2` (AgentCore Gateway 전용)
 - **프로토콜**: MCP (`AWS_IAM` 인증)
@@ -528,7 +528,7 @@ Summary:
   S3 Vector Index ARN: arn:aws:s3vectors:...
   Knowledge Base ID: XXXXXXXXXX
   Knowledge Base Role: arn:aws:iam::...
-  AgentCore Web Search Gateway: gateway-websearch (gateway-xxxxxxxx)
+  AgentCore Web Search Gateway: managed-agent (gateway-xxxxxxxx)
   AgentCore Web Search Gateway URL: https://...
   S3 Files Access Point: arn:aws:s3files:...
   Agent Runtime Subnets: subnet-aaa, subnet-bbb
