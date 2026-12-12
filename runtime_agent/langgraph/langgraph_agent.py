@@ -104,7 +104,6 @@ _EXCLUDED_SNAPSHOT_DIRS = frozenset({
 })
 
 
-
 def set_user_artifacts(user_id: str | None) -> str:
     """Point ARTIFACTS_DIR at {SESSION_STORAGE_DIR}/{user_id}/artifacts."""
     global ARTIFACTS_DIR, CURRENT_USER_ID, USER_SKILLS_DIR
@@ -151,7 +150,6 @@ def _s3_key_with_user(prefix: str, rest: str) -> str:
             return f"{prefix}/{rest}" if rest else f"{prefix}/{user}/"
         return f"{prefix}/{user}/{rest}" if rest else f"{prefix}/{user}/"
     return f"{prefix}/{rest}" if rest else f"{prefix}/"
-
 
 
 def _public_url_for_key(key: str) -> str:
@@ -430,7 +428,6 @@ def _touched_artifact_paths(before: dict, after: dict) -> list:
         if rel not in before or before[rel] != mt:
             touched.append(rel)
     return sorted(touched)
-
 
 
 def _is_publishable_s3_key(key: str) -> bool:
@@ -1428,13 +1425,6 @@ def _log_prompt_cache_usage(response: AIMessage) -> None:
             cache_read,
             cache_creation,
         )
-
-
-    human_indices = [i for i, msg in enumerate(messages) if isinstance(msg, HumanMessage)]
-    if len(human_indices) <= max_turns:
-        return messages
-
-    return messages[human_indices[-max_turns]:]
 
 
 def approx_tokens_for_message(msg) -> int:
