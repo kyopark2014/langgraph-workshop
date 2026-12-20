@@ -54,7 +54,6 @@ flowchart TB
     AD["aws documentation uvx"]
     TI["trade info stock trend"]
     WF["web_fetch npx"]
-    IG[image generation]
     KW[korea_weather]
   end
 
@@ -101,7 +100,7 @@ flowchart TB
 | MCP (로컬 stdio / Gateway) | `mcp_config.py`, `mcp_server_*.py`, websearch Gateway | stdio subprocess 또는 AgentCore Gateway MCP |
 | Web UI | 루트 `Dockerfile` → ECS | FastAPI + React SPA. Agent 추론은 AgentCore에서 수행 |
 
-UI에서 MCP는 `application/mcp.list` 기준으로 `knowledge base`, `aws documentation`, `trade info`, `websearch`, `web_fetch`, `image generation`, `korea_weather` 등을 선택합니다. Skill은 `application/skills.list`에서 `docx`, `pptx`, `xlsx`, `skill-creator`, `seoul-subway` 등을 별도로 선택합니다. UI는 `agentcore_client.run_agent`로 AgentCore Runtime에 직접 요청합니다.
+UI에서 MCP는 `application/mcp.list` 기준으로 `knowledge base`, `aws documentation`, `trade info`, `websearch`, `web_fetch`, `korea_weather` 등을 선택합니다. Skill은 `application/skills.list`에서 `docx`, `pptx`, `xlsx`, `skill-creator`, `seoul-subway` 등을 별도로 선택합니다. UI는 `agentcore_client.run_agent`로 AgentCore Runtime에 직접 요청합니다.
 
 ### 네트워크 설정
 
@@ -613,7 +612,6 @@ runtime_agent/langgraph/
 ├── mcp_config.py           # 선택된 MCP → stdio subprocess / Gateway URL 매핑
 ├── mcp_server_retrieve.py  # Knowledge Base retrieve MCP
 ├── mcp_server_trade_info.py
-├── mcp_server_image_generation.py
 ├── mcp_server_korea_weather.py
 ├── mcp_retrieve.py         # retrieve MCP 헬퍼
 ├── trade_info.py           # trade info 데이터 로더
@@ -648,7 +646,7 @@ runtime_agent/langgraph/
 | **인증·모델** | `agentcore_sigv4_auth.py`, `bedrock_data_retention.py`, `info.py` | Gateway SigV4, Mantle bearer token, 모델 프로필 |
 | **설정·배포** | `utils.py`, `installer.py`, `config.json` | AWS 리소스 연동, Secrets Manager, Runtime/IAM 배포 |
 
-**MCP 목록 (`mcp.list`)**: knowledge base, aws documentation, trade info, websearch, web_fetch, image generation, korea_weather
+**MCP 목록 (`mcp.list`)**: knowledge base, aws documentation, trade info, websearch, web_fetch, korea_weather
 
 **Skill 목록 (`skills.list`)**: docx, pdf, pptx, xlsx, skill-creator, seoul-subway
 
