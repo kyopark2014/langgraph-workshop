@@ -97,6 +97,17 @@ class AgentCoreService:
         runtime_name = projectName.replace("-", "_") + "_" + at
         return load_agentcore_config(runtime_name, agent_type=at)
 
+    @staticmethod
+    def _schedule_token(user_id, task_id) -> str:
+        """Per-user token for the my-schedule skill (never the shared HMAC)."""
+        try:
+            from application import schedule_auth
+
+            return schedule_auth.mint_user_token(user_id, task_id or "")
+        except Exception as exc:
+            logger.warning("schedule token not minted: %s", exc)
+            return ""
+
     def build_payload(
         self,
         *,
@@ -127,6 +138,7 @@ class AgentCoreService:
                 ),
                 "runtime_session_id": runtime_session_id,
                 "task_id": task_id or "",
+                "schedule_token": self._schedule_token(user_id, task_id),
                 "files": files or [],
             }
         )
