@@ -812,6 +812,14 @@ def create_bedrock_agentcore_storage_policy(config):
             "Resource": object_arns,
         },
         {
+            # LangGraph checkpoints (chat.py / checkpoint_s3.py). Get/Put only and
+            # no s3:ListBucket, so one session cannot enumerate other sessions.
+            "Sid": "ProjectS3Checkpoints",
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:PutObject"],
+            "Resource": [f"{arn}/checkpoints/*" for arn in bucket_arns],
+        },
+        {
             # Block S3 API access to app-data and the unused session prefix.
             # Checkpoints use managed sessionStorage, not S3 Files.
             "Sid": "DenySensitiveS3Prefixes",
