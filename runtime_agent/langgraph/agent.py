@@ -5,6 +5,7 @@ import sys
 import traceback
 import chat
 import utils
+import runtime_identity
 try:
     from application import run_cancel
 except ImportError:
@@ -143,7 +144,34 @@ async def agent_langgraph(payload):
     """
     Invoke the agent with a payload
     """
-    logger.info(f"payload: {payload}")
+    _plog = dict(payload) if isinstance(payload, dict) else {}
+    for _k in ("identity_token", "schedule_token", "llm_gateway_key", "notion_access_token"):
+        if _plog.get(_k):
+            _plog[_k] = "***"
+    logger.info(f"payload: {_plog}")
+    # user_id / runtime_session_id in the payload are only trusted when the
+    # ECS-signed identity token matches them (tenant code can invoke the runtime).
+    _claims, _identity_error = runtime_identity.authenticate(
+        payload, chat._runtime_session_id()
+    )
+    if _identity_error:
+        yield {
+            "result": {
+                "messages": [
+                    {
+                        "role": "assistant",
+                        "content": "요청을 인증하지 못했습니다. 다시 시도해 주세요.",
+                    }
+                ],
+                "image_url": [],
+            }
+        }
+        return
+    if _claims:
+        payload["user_id"] = _claims["uid"]
+        payload["runtime_session_id"] = _claims["sid"]
+        payload["task_id"] = _claims["tid"]
+
     query = payload.get("prompt")
     logger.info(f"query: {query}")
 

@@ -235,6 +235,7 @@ def _restore_from_session_storage(working_db: str) -> None:
         working_db,
         bucket=config.get("s3_bucket"),
         region=config.get("region"),
+        user_id=user_id,
     )
 
 
@@ -257,6 +258,7 @@ async def persist_checkpoint_to_session_storage() -> None:
             working_db,
             bucket=config.get("s3_bucket"),
             region=config.get("region"),
+            user_id=user_id,
         )
     except Exception as exc:
         logger.warning(f"Failed to persist checkpoint to S3: {exc}")

@@ -347,6 +347,52 @@ def agent_runtime_name(project_name: str) -> str:
     return project_name.replace("-", "_")
 
 
+def _self_runtime_resource_arns(config) -> list:
+    """This project's own agent runtime (+ endpoints), which only ECS may invoke."""
+    return _project_agent_runtime_resource_arns(config)
+
+
+def _runtime_identity_public_key(config: dict) -> str:
+    """Ed25519 public key matching application/runtime_identity.py (same derivation)."""
+    import base64
+    import hashlib
+    import hmac
+
+    try:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+        project = config.get("projectName", "agentcore")
+        secret = boto3.client(
+            "secretsmanager", region_name=config["region"]
+        ).get_secret_value(SecretId=f"{project}/session-signing-key")["SecretString"]
+        seed = hmac.new(
+            secret.strip().encode("utf-8"),
+            b"runtime-identity/ed25519/v1",
+            hashlib.sha256,
+        ).digest()
+        raw = Ed25519PrivateKey.from_private_bytes(seed).public_key().public_bytes(
+            serialization.Encoding.Raw, serialization.PublicFormat.Raw
+        )
+        return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    except Exception as exc:
+        print(f"Warning: runtime identity public key not derived: {exc}")
+        return ""
+
+
+def _runtime_identity_environment(config: dict) -> dict:
+    """Env for identity verification: PUBLIC key only. Rollout starts in observe;
+    set config["runtime_identity_mode"]="enforce" once logs show no
+    "runtime identity check failed" warnings."""
+    env: dict = {}
+    pubkey = _runtime_identity_public_key(config)
+    if pubkey:
+        env["RUNTIME_IDENTITY_PUBKEY"] = pubkey
+    mode = (config.get("runtime_identity_mode") or "observe").strip().lower()
+    env["RUNTIME_IDENTITY_MODE"] = mode if pubkey else "observe"
+    return env
+
+
 def _project_agent_runtime_resource_arns(config) -> list:
     """IAM Resource ARNs limited to this project's AgentCore runtime (+ endpoints).
 
@@ -595,15 +641,24 @@ def create_bedrock_agentcore_policy(config):
                 "Resource": ["*"],
             },
             {
-                "Sid": "GetAndInvokeAgentRuntime",
+                # Read-only: the runtime must NOT invoke itself (tenant code could
+                # pass any user_id). Only the ECS task role invokes the runtime.
+                "Sid": "GetAgentRuntime",
                 "Effect": "Allow",
                 "Action": [
                     "bedrock-agentcore:GetAgentRuntime",
                     "bedrock-agentcore-control:GetAgentRuntime",
+                ],
+                "Resource": runtime_resource_arns,
+            },
+            {
+                "Sid": "DenySelfInvokeAgentRuntime",
+                "Effect": "Deny",
+                "Action": [
                     "bedrock-agentcore:InvokeAgentRuntime",
                     "bedrock-agentcore:InvokeAgentRuntimeWithWebResponse",
                 ],
-                "Resource": runtime_resource_arns,
+                "Resource": _self_runtime_resource_arns(config),
             },
             {
                 "Sid": "GetAgentCoreGateway",
@@ -1878,6 +1933,7 @@ def create_agent_runtime_func(config, repository_name, image_tag):
             networkConfiguration=network_configuration,
             roleArn=agent_runtime_role,
             platformVersion="V2",
+            environmentVariables=_runtime_identity_environment(config),
         )
         
         print(f"✓ Agent runtime created: {response['agentRuntimeArn']}")
@@ -1925,6 +1981,7 @@ def update_agent_runtime_func(config, repository_name, agent_runtime_id, image_t
             networkConfiguration=network_configuration,
             protocolConfiguration={"serverProtocol": "HTTP"},
             platformVersion="V2",
+            environmentVariables=_runtime_identity_environment(config),
         )
         
         print(f"✓ Agent runtime updated: {response['agentRuntimeArn']}")

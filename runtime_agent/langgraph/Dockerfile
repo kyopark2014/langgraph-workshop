@@ -24,7 +24,7 @@ RUN pip install networkx
 RUN pip install requests beautifulsoup4
 RUN pip install python-docx openpyxl reportlab matplotlib pandas finance-datareader pypdf pdfplumber pymupdf pyyaml defusedxml lxml
 RUN pip install colorama rich
-RUN pip install python-dotenv
+RUN pip install python-dotenv cryptography
 
 # LangGraph runtime + graph embedding lib (hybrid wiki search on AgentCore)
 COPY runtime_agent/langgraph/ .

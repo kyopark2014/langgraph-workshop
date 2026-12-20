@@ -108,6 +108,17 @@ class AgentCoreService:
             logger.warning("schedule token not minted: %s", exc)
             return ""
 
+    @staticmethod
+    def _identity_token(user_id, runtime_session_id, task_id) -> str:
+        """Signed uid/session binding the runtime verifies (it cannot mint one)."""
+        try:
+            from application import runtime_identity
+
+            return runtime_identity.mint(user_id, runtime_session_id, task_id or "")
+        except Exception as exc:
+            logger.warning("runtime identity token not minted: %s", exc)
+            return ""
+
     def build_payload(
         self,
         *,
@@ -139,6 +150,9 @@ class AgentCoreService:
                 "runtime_session_id": runtime_session_id,
                 "task_id": task_id or "",
                 "schedule_token": self._schedule_token(user_id, task_id),
+                "identity_token": self._identity_token(
+                    user_id, runtime_session_id, task_id
+                ),
                 "files": files or [],
             }
         )
@@ -238,7 +252,14 @@ class AgentCoreService:
         agent_runtime_arn = self.resolve_runtime_arn()
         print(f"agent_runtime_arn: {agent_runtime_arn}")
         logger.info("agent_runtime_arn: %s", agent_runtime_arn)
-        logger.info("Payload: %s", payload)
+        try:
+            _plog = json.loads(payload)
+            for _k in ("identity_token", "schedule_token", "llm_gateway_key", "notion_access_token"):
+                if _plog.get(_k):
+                    _plog[_k] = "***"
+            logger.info("Payload: %s", json.dumps(_plog, ensure_ascii=False))
+        except Exception:
+            logger.info("Payload built (log masked)")
 
         if agent_runtime_arn is None:
             logger.error("agent_runtime_arn is not found")
