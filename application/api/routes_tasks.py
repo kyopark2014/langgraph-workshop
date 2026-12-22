@@ -53,6 +53,7 @@ def list_tasks(request: Request, limit: int = 100):
     user_id = require_user_id(request)
     return {"tasks": task_store.list_tasks(user_id, limit=limit)}
 
+
 @router.get("/search")
 def search_tasks(request: Request, q: str = "", limit: int = 50):
     user_id = require_user_id(request)
@@ -60,8 +61,6 @@ def search_tasks(request: Request, q: str = "", limit: int = 50):
     if not query:
         return {"tasks": []}
     return {"tasks": task_store.search_tasks(user_id, query, limit=limit)}
-
-
 
 
 @router.post("")
@@ -158,7 +157,10 @@ def get_messages(task_id: str, request: Request):
     task = task_store.get_task_refreshing(task_id, user_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
-    return {"messages": task_store.list_messages(task_id, user_id)}
+    from application.tool_events_slim import slim_messages_for_api
+
+    messages = task_store.list_messages(task_id, user_id)
+    return {"messages": slim_messages_for_api(messages)}
 
 
 @router.get("/{task_id}/run")

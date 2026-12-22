@@ -26,7 +26,7 @@ RUN pip install python-docx openpyxl reportlab matplotlib pandas finance-datarea
 RUN pip install colorama rich
 RUN pip install python-dotenv cryptography
 
-# LangGraph runtime + graph embedding lib (hybrid wiki search on AgentCore)
+# LangGraph runtime + graph embedding lib (hybrid graph search on AgentCore)
 COPY runtime_agent/langgraph/ .
 COPY graph/lib/ graph/lib/
 
