@@ -6,7 +6,6 @@ import boto3
 import os
 from pathlib import Path
 from typing import Any
-from langchain_community.utilities.tavily_search import TavilySearchAPIWrapper
 
 logging.basicConfig(
     level=logging.INFO,  # Default to INFO level
@@ -342,7 +341,6 @@ def _load_tavily_api_key(app_config: dict) -> str:
 tavily_key = _load_tavily_api_key(config)
 if tavily_key:
     os.environ["TAVILY_API_KEY"] = tavily_key
-    tavily_api_wrapper = TavilySearchAPIWrapper(tavily_api_key=tavily_key)
     logger.info("tavily_key is configured")
 else:
     logger.info("tavily_key is not set.")
