@@ -2204,7 +2204,7 @@ async def create_agent(
     # UI may send "knowledge base"; load_selected_config maps it to "kb-retriever".
     scoped_user_id = user_id if user_id else "default"
     for server_name in (
-        "graph memory",
+        "conversation-map",
         "kb-retriever",
         "knowledge base",
     ):
