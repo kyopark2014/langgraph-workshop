@@ -172,11 +172,6 @@ def load_config(mcp_type):
             }
         }
 
-    elif mcp_type == "memory":
-        # Legacy selection saved in old tasks/settings. recall_memory is now an in-process
-        # tool gated by the Settings Memory toggle (memory_tool.py), not an MCP server.
-        return {}
-
     elif mcp_type == "conversation-map":
         return {
             "mcpServers": {
