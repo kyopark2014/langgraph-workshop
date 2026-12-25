@@ -133,6 +133,7 @@ class AgentCoreService:
 
         files=None,
         task_id=None,
+        action=None,
     ) -> str:
         return json.dumps(
             {
@@ -154,8 +155,59 @@ class AgentCoreService:
                     user_id, runtime_session_id, task_id
                 ),
                 "files": files or [],
+                **({"action": action} if action else {}),
             }
         )
+
+    def compact(self, user_id, mcp_servers, model_name, runtime_session_id, task_id=None,
+                skill_list=None) -> dict:
+        """Manual Compact: ask the runtime to clear old tool results (no LLM call)."""
+        payload = self.build_payload(
+            prompt="",
+            user_id=user_id,
+            mcp_servers=mcp_servers,
+            model_name=model_name,
+            runtime_session_id=runtime_session_id,
+            skill_list=skill_list,
+            task_id=task_id,
+            action="compact",
+        )
+        arn = self.resolve_runtime_arn()
+        if arn is None:
+            raise RuntimeError("agent_runtime_arn is not found")
+        response = self.create_runtime_client().invoke_agent_runtime(
+            agentRuntimeArn=arn,
+            runtimeSessionId=runtime_session_id,
+            payload=payload,
+            qualifier="DEFAULT",
+        )
+        result: dict = {}
+        seen: list[str] = []
+        ctype = response.get("contentType", "")
+        if "text/event-stream" in ctype:
+            for line in response["response"].iter_lines(chunk_size=10):
+                line = line.decode("utf-8")
+                if line.strip():
+                    seen.append(line[:300])
+                if not line.startswith("data: "):
+                    continue
+                try:
+                    data = json.loads(line[6:].strip())
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(data.get("compact"), dict):
+                    result = data["compact"]
+        else:
+            body = response["response"].read()
+            seen.append(body[:300].decode("utf-8", "replace") if isinstance(body, bytes) else str(body)[:300])
+            try:
+                result = json.loads(body).get("compact") or {}
+            except Exception:
+                result = {}
+        if not result:
+            logger.error("compact: no result (contentType=%s) lines=%s", ctype, seen[:10])
+            raise RuntimeError("compact returned no result")
+        return result
 
     def process_event_stream(
         self,
