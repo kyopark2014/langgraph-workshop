@@ -394,11 +394,20 @@ python installer.py --skip-docker-build
 
 `application/config.json`의 `latest_image_tag`/`build_number`, 또는 ECR의 최신 태그, 없으면 `:latest`를 사용합니다. 인프라만 재배포하거나 태스크 정의만 갱신할 때 유용합니다.
 
+### Web UI(App)만 배포
+
+```bash
+python installer.py --app
+python installer.py --app --skip-docker-build
+```
+
+ECR 빌드 → ECS 서비스 갱신만 수행합니다. 인프라·Agent Runtime·CloudFront는 기존 리소스를 그대로 씁니다.
+
 ### Agent Runtime만 재설치
 
 ```bash
-python installer.py --install-agent-runtime
-python installer.py --install-agent-runtime langgraph
+python installer.py --runtime
+python installer.py --runtime langgraph
 ```
 
 루트 인프라 배포 없이 `runtime_agent/langgraph/installer.py`만 실행합니다. Runtime 이미지 재빌드·IAM·AgentCore Runtime 업데이트가 필요할 때 사용합니다.
@@ -482,7 +491,7 @@ python installer.py --verify-deployment
 
 ## AgentCore Runtime installer (별도)
 
-LangGraph Agent는 루트 installer의 [8/10] 단계에서 자동 호출되거나, `--install-agent-runtime`으로 단독 실행할 수 있습니다.
+LangGraph Agent는 루트 installer의 [8/10] 단계에서 자동 호출되거나, `--runtime`으로 단독 실행할 수 있습니다.
 
 ```bash
 cd runtime_agent/langgraph
