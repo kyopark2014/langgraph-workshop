@@ -2002,6 +2002,16 @@ async def call_model(state: State, config):
 
     cfg = config.get("configurable") or {}
     tools = cfg.get("tools") 
+    ts_cfg = cfg.get("tool_search")
+    if tools and ts_cfg:
+        # Deferred tool loading: bind core + tools loaded by earlier search_tools calls.
+        import tool_search
+
+        discovered = tool_search.discovered_from_messages(
+            state["messages"], ts_cfg["deferred"]
+        )
+        tools = tool_search.visible_tools(tools, ts_cfg, discovered)
+        logger.info(f"tool_search: bound={len(tools)} discovered={discovered}")
     system = cfg.get("system_prompt") 
     if system is None:
         system = BASE_SYSTEM_PROMPT
@@ -2011,8 +2021,27 @@ async def call_model(state: State, config):
     active_model_type = chat.model_type
     chatModel = chat.get_chat()
 
-    model = chatModel.bind_tools(tools) if tools else chatModel
     use_bedrock_cache = _supports_bedrock_prompt_caching(active_model_type)
+    bind_list = tools
+    native_tool_search = False
+    if tools and ts_cfg and use_bedrock_cache and active_model_type == "claude":
+        import tool_search
+        from langchain_aws import ChatBedrock, ChatBedrockConverse
+
+        if isinstance(chatModel, ChatBedrockConverse) or getattr(
+            chatModel, "beta_use_converse_api", False
+        ):
+            bind_list = tool_search.with_cache_breakpoint(
+                tools, ts_cfg, PROMPT_CACHE_CONTROL
+            )
+        elif isinstance(chatModel, ChatBedrock):
+            # InvokeModel: send every tool with defer_loading; search results
+            # become tool_reference blocks just before the call.
+            native_tool_search = True
+            bind_list = tool_search.native_tools(
+                cfg["tools"], ts_cfg, PROMPT_CACHE_CONTROL
+            )
+    model = chatModel.bind_tools(bind_list) if bind_list else chatModel
     use_gpt_cache = _supports_gpt_explicit_caching(active_model_type, active_model_id)
     if use_bedrock_cache:
         # ChatBedrock: marks last message; ChatBedrockConverse: system+tools+last.
@@ -2085,6 +2114,8 @@ async def call_model(state: State, config):
             system_msg = _system_message_with_gpt_cache(system)
         else:
             system_msg = SystemMessage(content=system)
+        if native_tool_search:
+            messages = tool_search.as_tool_references(messages, state["messages"], ts_cfg)
         model_messages = [system_msg, *messages]
 
         # Stream tokens/chunks to the graph via astream (use with stream_mode="messages")
